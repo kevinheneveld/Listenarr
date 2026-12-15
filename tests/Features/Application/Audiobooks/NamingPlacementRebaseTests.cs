@@ -8,16 +8,17 @@ namespace Listenarr.Tests.Features.Application.Audiobooks;
 [Trait("Category", "Naming")]
 public sealed class NamingPlacementRebaseTests : BaseTests
 {
+    // Fork: {Title} folds in the subtitle unless a pattern places {Subtitle} itself.
     [Theory]
-    [InlineData("{Author}/{Title}", "{Title}", "Author/Book")]
-    [InlineData("", "{Author}/{Title}/audio", "Author/Book")]
-    [InlineData("", "{Author}/{Title}/{Title}", "Author/Book")]
-    [InlineData("", "{Author}/{Title}/Disc {DiskNumber:00}/Part {ChapterNumber:00}", "Author/Book")]
+    [InlineData("{Author}/{Title}", "{Title}", "Author/Book - Subtitle")]
+    [InlineData("", "{Author}/{Title}/audio", "Author/Book - Subtitle")]
+    [InlineData("", "{Author}/{Title}/{Title}", "Author/Book - Subtitle")]
+    [InlineData("", "{Author}/{Title}/Disc {DiskNumber:00}/Part {ChapterNumber:00}", "Author/Book - Subtitle")]
     [InlineData("", "{Title}", "")]
-    [InlineData("", "{Author}\\{Title}\\audio", "Author/Book")]
+    [InlineData("", "{Author}\\{Title}\\audio", "Author/Book - Subtitle")]
     [InlineData("{Author}/{Title} - {Subtitle}", "{Title}", "Author/Book - Subtitle")]
-    [InlineData("{Author}/{Title} ({DiskNumber:00}) [{ChapterNumber:000}]", "{Title}", "Author/Book")]
-    [InlineData("{Author}/{Title}/[{disknumber:00}]/({chapternumber:00})", "{Title}", "Author/Book")]
+    [InlineData("{Author}/{Title} ({DiskNumber:00}) [{ChapterNumber:000}]", "{Title}", "Author/Book - Subtitle")]
+    [InlineData("{Author}/{Title}/[{disknumber:00}]/({chapternumber:00})", "{Title}", "Author/Book - Subtitle")]
     [InlineData("", "{Author}/{Title} - {Subtitle}/audio", "Author/Book - Subtitle")]
     public void DirectoryPreview_UsesTheCurrentNamingService(string folder, string file, string expected)
     {
@@ -80,12 +81,13 @@ public sealed class NamingPlacementRebaseTests : BaseTests
         }
     }
 
+    // Fork: {Title} folds in the subtitle unless a pattern places {Subtitle} itself.
     [Theory]
-    [InlineData(null, null, "Book.m4b")]
-    [InlineData("", "", "Book.m4b")]
-    [InlineData("{Author}/{Title}", null, "Book.m4b")]
-    [InlineData("{Author}/{Title}", "Chapters/{Title}", "Chapters/Book.m4b")]
-    [InlineData("", "{Author}/{Title}/Disc {DiskNumber:00}/{Title}", "Disc 01/Book.m4b")]
+    [InlineData(null, null, "Book - Subtitle.m4b")]
+    [InlineData("", "", "Book - Subtitle.m4b")]
+    [InlineData("{Author}/{Title}", null, "Book - Subtitle.m4b")]
+    [InlineData("{Author}/{Title}", "Chapters/{Title}", "Chapters/Book - Subtitle.m4b")]
+    [InlineData("", "{Author}/{Title}/Disc {DiskNumber:00}/{Title}", "Disc 01/Book - Subtitle.m4b")]
     public void FileRendering_UsesSameDefaultsAndPreservesRelativeLayout(string? folder, string? file, string expected)
     {
         var book = new Audiobook { Title = "Book", Subtitle = "Subtitle", Authors = ["Author"] };

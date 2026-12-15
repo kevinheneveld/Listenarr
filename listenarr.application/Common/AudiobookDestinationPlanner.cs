@@ -97,7 +97,7 @@ public static class AudiobookDestinationPlanner
     {
         var patterns = ResolvePatterns(settings, isMultiFile);
         return naming.ApplyNamingPattern(patterns.DirectoryPattern,
-            FoldTitle(AudiobookNamingTokens.ForBook(audiobook), audiobook, patterns.DirectoryPattern, patterns.FilePattern), false);
+            FoldTitle(AudiobookNamingTokens.ForBook(audiobook), audiobook, settings), false);
     }
 
     // The folder is rendered once from book metadata, independently of the
@@ -112,7 +112,7 @@ public static class AudiobookDestinationPlanner
         var patterns = ResolvePatterns(settings, isMultiFile);
         var variables = FoldTitle(
             AudiobookNamingTokens.ForBook(audiobook, media, diskNumber, chapterNumber, fallbackTitle),
-            audiobook, patterns.DirectoryPattern, patterns.FilePattern);
+            audiobook, settings);
         var relative = naming.ApplyNamingPattern(patterns.FilePattern, variables,
             treatAsFilename: !patterns.Legacy && !AllowsSubfolders(patterns.FilePattern));
         if (isMultiFile && sequenceSuffix.HasValue && !HasNumberTokens(patterns.FilePattern))
@@ -123,12 +123,13 @@ public static class AudiobookDestinationPlanner
     }
 
     // Fork: {Title} folds in a subtitle that carries information the path lacks, unless a
-    // pattern places {Subtitle} itself. One rule for every producer; see AudiobookTitleFolding.
+    // configured pattern places {Subtitle} itself. The check covers every pattern so the
+    // folder is the same for single- and multi-file books; see AudiobookTitleFolding.
     private static Dictionary<string, object> FoldTitle(
-        Dictionary<string, object> tokens, Audiobook audiobook, string directoryPattern, string filePattern)
+        Dictionary<string, object> tokens, Audiobook audiobook, ApplicationSettings settings)
     {
-        var usesSubtitle = directoryPattern.Contains("Subtitle", StringComparison.OrdinalIgnoreCase)
-            || filePattern.Contains("Subtitle", StringComparison.OrdinalIgnoreCase);
+        var usesSubtitle = new[] { settings.FolderNamingPattern, settings.FileNamingPattern, settings.MultiFileNamingPattern }
+            .Any(pattern => pattern?.Contains("Subtitle", StringComparison.OrdinalIgnoreCase) == true);
         tokens["Title"] = Listenarr.Application.Audiobooks.Renaming.AudiobookTitleFolding.CombinedTitle(
             tokens["Title"] as string, audiobook.Subtitle, audiobook.Series, usesSubtitle);
         return tokens;

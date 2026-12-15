@@ -75,7 +75,7 @@ namespace Listenarr.Tests.Features.Infrastructure.Repositories
         }
 
         [Fact]
-        public async Task GetAuthorAsinByName_UncachedAsin_KeepsLegacyBehaviour()
+        public async Task GetAuthorAsinByName_UncachedAsin_IsNotTrusted()
         {
             using var ctx = new TestDb();
             var repository = new AudiobookRepository(ctx.Db);
@@ -86,7 +86,9 @@ namespace Listenarr.Tests.Features.Infrastructure.Repositories
                 AuthorAsins = new List<string> { "B0FONDA001" }
             });
 
-            Assert.Equal("B0FONDA001", await repository.GetAuthorAsinByNameAsync("Fonda Lee"));
+            // Upstream (v1.11) only trusts an explicit name-to-ASIN association from the
+            // author cache; callers fall back to the region-aware name lookup.
+            Assert.Null(await repository.GetAuthorAsinByNameAsync("Fonda Lee"));
         }
 
         [Fact]

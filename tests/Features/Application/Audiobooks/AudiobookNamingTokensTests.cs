@@ -97,9 +97,11 @@ public sealed class AudiobookNamingTokensTests : BaseTests
         // Canonical folder placement cannot depend on the numbering of individual media files.
         var settings = new ApplicationSettings { FolderNamingPattern = folderPattern, FileNamingPattern = filePattern, MultiFileNamingPattern = filePattern };
         var placementValue = token == "Quality" ? "64kbps" : catalogValue;
-        Assert.Equal(Folder(placementValue), AudiobookDestinationPlanner.Render(book, settings, naming));
-        Assert.Equal(File(bookValue) + ".m4b", AudiobookDestinationPlanner.RenderFile(settings, naming, book, ".m4b", false, media: audio, diskNumber: 2, chapterNumber: 7));
-        Assert.Equal(File(bookValue) + ".m4b", AudiobookDestinationPlanner.RenderFile(settings, naming, book, ".m4b", true, media: audio, diskNumber: 2, chapterNumber: 7));
+        // Fork: placement folds the subtitle into {Title} when no pattern places {Subtitle}.
+        var fold = token == "Title" ? $" - {book.Subtitle}" : string.Empty;
+        Assert.Equal(Folder(placementValue + fold), AudiobookDestinationPlanner.Render(book, settings, naming));
+        Assert.Equal(File(bookValue + fold) + ".m4b", AudiobookDestinationPlanner.RenderFile(settings, naming, book, ".m4b", false, media: audio, diskNumber: 2, chapterNumber: 7));
+        Assert.Equal(File(bookValue + fold) + ".m4b", AudiobookDestinationPlanner.RenderFile(settings, naming, book, ".m4b", true, media: audio, diskNumber: 2, chapterNumber: 7));
     }
 
     [Theory]

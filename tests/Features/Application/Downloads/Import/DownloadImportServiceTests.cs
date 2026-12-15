@@ -61,7 +61,8 @@ namespace Listenarr.Tests.Features.Application.Downloads.Import
                 var results = await importer.ImportDownloadFilesAsync(book, files);
                 Assert.True(results.Count(result => result.Success) == 2, System.Text.Json.JsonSerializer.Serialize(new { attempt, results }));
                 foreach (var i in new[] { 1, 2 })
-                    Assert.Contains(results, result => result.FinalPath == Path.Join(observed, $"Book-{i:00}.mp3"));
+                    // Fork: {Title} folds in the subtitle.
+                    Assert.Contains(results, result => result.FinalPath == Path.Join(observed, $"Book - Subtitle-{i:00}.mp3"));
             }
             Assert.Equal(2, (await _audiobookFileRepository.GetByAudiobookIdAsync(book.Id)).Count);
             var current = await _audiobookRepository.GetByIdAsync(book.Id);
