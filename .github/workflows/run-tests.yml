@@ -53,6 +53,9 @@ jobs:
           node-version-file: '.node-version'
           cache: 'npm'
 
+      - name: Contributor workflow tests
+        run: npm run --silent test:contributor-workflow
+
       - name: Install Node tooling and Discord bot dependencies
         run: |
           npm ci --engine-strict
@@ -110,11 +113,13 @@ jobs:
 
       - name: Repository path-safety tests
         run: npm run --silent test:repository-paths
+      - name: Release policy tests
+        run: node --test scripts/ci/release-policy.test.mjs
 
       - name: E2E failure-GIF tests
         run: npm run --silent test:e2e-gif
 
-      - name: E2E shard plan tests
+      - name: E2E shard plan and filesystem tests
         run: npm run --silent test:e2e-plan
 
       - name: E2E import folder manifest tests

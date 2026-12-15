@@ -38,6 +38,9 @@ export const useLibraryStore = defineStore('library', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
   const selectedIds = ref<Set<number>>(new Set())
+  // True once a fetch has succeeded, and kept through later failed refreshes: before that the
+  // empty list is not the library
+  const hasLoaded = ref(false)
   let inFlightFetch: Promise<void> | null = null
   const deleteOperationsStore = useLibraryDeleteOperationsStore()
 
@@ -72,6 +75,7 @@ export const useLibraryStore = defineStore('library', () => {
         const serverList = await apiService.getLibrary()
         // Always trust server data for wanted status so the store stays aligned with API semantics.
         audiobooks.value = serverList.map(normalizeLibraryImageUrl)
+        hasLoaded.value = true
       } catch (err) {
         error.value = err instanceof Error ? err.message : 'Failed to fetch library'
         errorTracking.captureException(err as Error, {
@@ -309,18 +313,6 @@ export const useLibraryStore = defineStore('library', () => {
     }
   }
 
-  // Select the given ids — callers pass their VISIBLE (filtered) set so
-  // "Select All" never silently selects books the active filter is hiding
-  // (a filter showing 49 books once armed "Delete Selected (3608)").
-  // Falls back to the whole library only when no ids are provided.
-  function selectAll(ids?: number[]) {
-    if (ids) {
-      ids.forEach((id) => selectedIds.value.add(id))
-      return
-    }
-    audiobooks.value.forEach((book) => selectedIds.value.add(book.id))
-  }
-
   function clearSelection() {
     selectedIds.value.clear()
   }
@@ -336,12 +328,12 @@ export const useLibraryStore = defineStore('library', () => {
     clearIdSetFilter,
     loading,
     error,
+    hasLoaded,
     selectedIds,
     fetchLibrary,
     removeFromLibrary,
     bulkRemoveFromLibrary,
     toggleSelection,
-    selectAll,
     clearSelection,
     isSelected,
   }

@@ -1,6 +1,7 @@
 using Listenarr.Application.Audiobooks;
 using Listenarr.Application.Common;
 using Microsoft.AspNetCore.Mvc;
+using Listenarr.Application.Common.Exceptions;
 
 namespace Listenarr.Api.Features.Library;
 
@@ -23,6 +24,20 @@ public sealed partial class LibraryUpdateWorkflow
         if (existingAudiobook == null)
         {
             return new NotFoundObjectResult(new { message = "Audiobook not found" });
+        }
+
+        if (!basePathRewritten && request.FilePath != null
+            && !string.Equals(request.FilePath, existingAudiobook.FilePath, StringComparison.Ordinal))
+        {
+            try
+            {
+                await scope.ServiceProvider.GetRequiredService<IMoveQueueService>()
+                    .EnsureFilesystemMutationAllowedAsync(id, cancellationToken);
+            }
+            catch (ListenarrApplicationException ex)
+            {
+                return ToApplicationExceptionResult(ex);
+            }
         }
 
         var legacyIdentifierFieldsTouched = false;

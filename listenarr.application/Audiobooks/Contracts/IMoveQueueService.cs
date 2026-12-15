@@ -37,7 +37,8 @@ namespace Listenarr.Application.Audiobooks.Contracts
         int? SourceStorageContractRevision = null,
         int? TargetStorageContractRevision = null,
         bool ForceCopyAndRetainSource = false,
-        bool ReplaceStubTarget = false);
+        bool ReplaceStubTarget = false,
+        MovePlacementCoordinates? Placement = null);
 
     public enum MoveHeartbeatOutcome
     {

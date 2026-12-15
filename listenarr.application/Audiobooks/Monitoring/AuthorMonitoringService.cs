@@ -314,9 +314,10 @@ namespace Listenarr.Application.Audiobooks.Monitoring
 
             try
             {
+                var region = ResolveEffectiveRegion(monitoredAuthor.Region);
                 var catalog = await _authorCatalogService.GetCatalogAsync(
                     monitoredAuthor.AuthorName,
-                    monitoredAuthor.Region,
+                    region,
                     limit: 500,
                     language: null,
                     forceRefresh: forceRefresh,
@@ -375,7 +376,7 @@ namespace Listenarr.Application.Audiobooks.Monitoring
                     var addResult = await _libraryAddService.AddToLibraryAsync(
                         new LibraryAddOperationRequest
                         {
-                            Metadata = MapToMetadata(book),
+                            Metadata = MapToMetadata(book, region),
                             Monitored = true,
                             QualityProfileId = monitoredAuthor.QualityProfileId,
                             AutoSearch = false,

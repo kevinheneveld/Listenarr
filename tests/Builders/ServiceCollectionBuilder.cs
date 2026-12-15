@@ -28,6 +28,7 @@ namespace Listenarr.Tests.Builders
     public class ServiceCollectionBuilder
     {
         private string? _contentRootPath;
+        private string? _sqliteDatabasePath;
         private readonly List<ServiceDescriptor> _serviceDescriptors = new();
         private readonly List<Type> _serviceTypesToRemove = new();
         private Action<DbContextOptionsBuilder>? _dbContextOptionsAction;
@@ -39,6 +40,18 @@ namespace Listenarr.Tests.Builders
         public ServiceCollectionBuilder WithContentRootPath(string? contentRootPath)
         {
             _contentRootPath = contentRootPath;
+
+            return this;
+        }
+
+        /// <summary>
+        /// Back the database with a SQLite file instead of the in-memory provider, for code that relies on
+        /// set-based updates (ExecuteUpdate), which the in-memory provider cannot run. Only takes effect
+        /// when the builder creates the service collection.
+        /// </summary>
+        public ServiceCollectionBuilder WithSqliteDatabase(string databasePath)
+        {
+            _sqliteDatabasePath = databasePath;
 
             return this;
         }
@@ -169,8 +182,17 @@ namespace Listenarr.Tests.Builders
             services.AddListenarrAdapters(configuration);
             services.AddListenarrHttpClients(configuration);
             services.AddListenarrInfrastructure(
-                _dbContextOptionsAction
-                    ?? (options => options.UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())),
+                _dbContextOptionsAction ?? (options =>
+                {
+                    if (_sqliteDatabasePath == null)
+                    {
+                        options.UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString());
+                    }
+                    else
+                    {
+                        options.UseSqlite($"Data Source={_sqliteDatabasePath};Pooling=False");
+                    }
+                }),
                 contentRootPath: _contentRootPath);
             var filesystemReadiness = new LibraryFilesystemReadiness();
             filesystemReadiness.MarkReady();
@@ -310,6 +332,7 @@ namespace Listenarr.Tests.Builders
             services.AddSingleton<SabnzbdApiMock>();
             services.AddSingleton<NzbgetApiMock>();
             services.AddSingleton<QbittorrentApiMock>();
+            services.AddSingleton<DelugeApiMock>();
             services.AddSingleton(_ => new MyAnonamouseApiMock
             {
                 FailOnUnexpectedCalls = true
@@ -332,6 +355,9 @@ namespace Listenarr.Tests.Builders
 
             services.AddHttpClient("qbittorrent")
                 .ConfigurePrimaryHttpMessageHandler<QbittorrentApiMock>();
+
+            services.AddHttpClient("deluge")
+                .ConfigurePrimaryHttpMessageHandler<DelugeApiMock>();
 
             services.AddHttpClient("DirectDownload");
 

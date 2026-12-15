@@ -279,6 +279,7 @@ namespace Listenarr.Application.Audiobooks.Monitoring
 
             try
             {
+                var region = ResolveEffectiveRegion(monitoredSeries.Region);
                 // When the user has pinned a series ASIN (via the "Wrong series?" picker), resolve
                 // the catalog by that ASIN so a wrong name-resolution can't reassert itself. The
                 // by-ASIN path populates books identically to the name path. Otherwise fall back to
@@ -290,13 +291,13 @@ namespace Listenarr.Application.Audiobooks.Monitoring
                     ? await _seriesCatalogService.GetCatalogByAsinAsync(
                         monitoredSeries.SeriesName,
                         monitoredSeries.SeriesAsin!,
-                        monitoredSeries.Region,
+                        region,
                         limit: 500,
                         language: null,
                         cancellationToken: cancellationToken)
                     : await _seriesCatalogService.GetCatalogAsync(
                         monitoredSeries.SeriesName,
-                        monitoredSeries.Region,
+                        region,
                         limit: 500,
                         language: null,
                         forceRefresh: true,
@@ -359,7 +360,7 @@ namespace Listenarr.Application.Audiobooks.Monitoring
                     var addResult = await _libraryAddService.AddToLibraryAsync(
                         new LibraryAddOperationRequest
                         {
-                            Metadata = MapToMetadata(book),
+                            Metadata = MapToMetadata(book, region),
                             Monitored = true,
                             QualityProfileId = monitoredSeries.QualityProfileId,
                             AutoSearch = false,

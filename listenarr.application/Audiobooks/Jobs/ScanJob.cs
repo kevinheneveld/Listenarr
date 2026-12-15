@@ -26,6 +26,8 @@ namespace Listenarr.Application.Audiobooks.Jobs
         public bool SkipMissingBasePathCleanup { get; set; }
         public Guid? MoveScanHandoffId { get; set; }
         public int MoveScanAttemptGeneration { get; set; }
+        [JsonIgnore]
+        public string? ExpectedMoveBasePath { get; set; }
         public bool IsAuthoritativeScope { get; set; } = true;
         [JsonIgnore]
         public ScanAuthorizationMode AuthorizationMode { get; set; } =

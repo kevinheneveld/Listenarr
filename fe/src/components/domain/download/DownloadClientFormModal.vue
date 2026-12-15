@@ -65,6 +65,7 @@
               <select id="type" v-model="formData.type" required @change="onTypeChange">
                 <option value="qbittorrent">qBittorrent</option>
                 <option value="transmission">Transmission</option>
+                <option value="deluge">Deluge</option>
                 <option value="sabnzbd">SABnzbd</option>
                 <option value="nzbget">NZBGet</option>
               </select>
@@ -130,6 +131,10 @@
                 forwarding to qBittorrent's own root-relative API - qBittorrent itself has no
                 built-in base path setting. Leave blank if qBittorrent is reachable directly at the
                 host/port above.</small
+              >
+              <small v-else-if="formData.type === 'deluge'"
+                >Optional reverse proxy prefix for Deluge Web. The JSON-RPC endpoint will be
+                <code>/json</code> under this path.</small
               >
               <small v-else
                 >RPC path for the Transmission endpoint. Default is <code>/transmission/rpc</code>.
@@ -245,8 +250,8 @@
               />
               <small
                 >Stop seeding after this many minutes, whichever limit is hit first. The torrent is
-                paused in the client when a limit trips; "Completed Download Action" decides
-                whether it is then removed.</small
+                paused in the client when a limit trips; "Completed Download Action" decides whether
+                it is then removed.</small
               >
             </div>
           </FormSection>
@@ -277,6 +282,20 @@
 
           <!-- Client Specific Settings -->
           <FormSection title="Completed Download Handling" :icon="PhCheckSquare">
+            <div class="form-group" v-if="formData.type === 'deluge'">
+              <label for="postImportCategory">Post-import Category</label>
+              <input
+                id="postImportCategory"
+                v-model="formData.postImportCategory"
+                type="text"
+                placeholder="Leave blank to keep the current category"
+              />
+              <small
+                >Label to apply after a successful import. Requires Deluge's Label plugin; missing
+                labels are created automatically. Use lowercase letters, numbers, '.', '_' or
+                '-'.</small
+              >
+            </div>
             <div class="form-group">
               <label for="removeCompletedDownloads">Completed Download Action</label>
               <select id="removeCompletedDownloads" v-model="formData.removeCompletedDownloads">
@@ -290,6 +309,15 @@
                 >Action to take after a download is successfully imported. "Remove and Delete" will
                 delete the downloaded files from the download client after import.</small
               >
+            </div>
+          </FormSection>
+
+          <FormSection title="Advanced Settings" :icon="PhWrench" v-if="formData.type === 'deluge'">
+            <div class="checkbox-group">
+              <Checkbox v-model="formData.addPaused">
+                <strong>Add paused</strong>
+                <small>Add new torrents paused so you can start them manually in Deluge.</small>
+              </Checkbox>
             </div>
           </FormSection>
 
@@ -433,7 +461,7 @@ const testing = ref(false)
 
 const defaultFormData = {
   name: '',
-  type: 'qbittorrent' as 'qbittorrent' | 'transmission' | 'sabnzbd' | 'nzbget',
+  type: 'qbittorrent' as 'qbittorrent' | 'transmission' | 'deluge' | 'sabnzbd' | 'nzbget',
   host: '',
   port: 8080,
   username: '',
@@ -445,6 +473,8 @@ const defaultFormData = {
   category: '',
   seedRatioLimit: '',
   seedTimeLimitMinutes: '',
+  postImportCategory: '',
+  addPaused: false,
   tags: '',
   recentPriority: 'default',
   removeCompletedDownloads: 'none',
@@ -511,6 +541,7 @@ const getHostPlaceholder = () => {
   const placeholders: Record<string, string> = {
     qbittorrent: 'qbittorrent.tld.com',
     transmission: 'transmission.tld.com',
+    deluge: 'deluge.tld.com',
     sabnzbd: 'sabnzbd.tld.com',
     nzbget: 'nzbget.tld.com',
   }
@@ -521,6 +552,7 @@ const getPortPlaceholder = () => {
   const ports: Record<string, number> = {
     qbittorrent: 8080,
     transmission: 9091,
+    deluge: 8112,
     sabnzbd: 8080,
     nzbget: 6789,
   }
@@ -531,6 +563,7 @@ const getPortHelpText = () => {
   const hints: Record<string, string> = {
     transmission:
       'RPC port (default: 9091). This is not the web UI port if you changed it separately.',
+    deluge: 'Deluge Web UI port (default: 8112). The adapter uses Deluge Web JSON-RPC at /json.',
     qbittorrent: 'Web UI port (default: 8080). Found in qBittorrent → Options → Web UI.',
     sabnzbd: 'Web interface port (default: 8080). Found in SABnzbd → Config → General.',
     nzbget: 'Web interface port (default: 6789). Found in NZBGet → Settings → Connection.',
@@ -539,16 +572,20 @@ const getPortHelpText = () => {
 }
 
 const showUrlBase = computed(() => {
-  return formData.value.type === 'transmission' || formData.value.type === 'qbittorrent'
+  return ['transmission', 'qbittorrent', 'deluge'].includes(formData.value.type)
 })
 
 const getUrlBasePlaceholder = () => {
+  if (formData.value.type === 'deluge') return '/deluge'
   return formData.value.type === 'qbittorrent' ? '/qbittorrent' : '/transmission/rpc'
 }
 
 const getCategoryHelp = () => {
   if (isUsenet.value) {
     return 'Adding a category specific to Listenarr avoids conflicts with unrelated non-Listenarr downloads. Using a category is optional, but strongly recommended.'
+  }
+  if (formData.value.type === 'deluge') {
+    return 'Adding a category specific to Listenarr avoids conflicts with unrelated downloads. Deluge category support requires the Label plugin to be enabled.'
   }
   return 'Adding a category specific to Listenarr avoids conflicts with unrelated downloads.'
 }
@@ -558,6 +595,7 @@ const onTypeChange = () => {
   const defaultPorts: Record<string, number> = {
     qbittorrent: 8080,
     transmission: 9091,
+    deluge: 8112,
     sabnzbd: 8080,
     nzbget: 6789,
   }
@@ -568,6 +606,8 @@ const onTypeChange = () => {
     formData.value.password = ''
   } else {
     formData.value.apiKey = ''
+    if (formData.value.type === 'deluge' && !formData.value.category)
+      formData.value.category = 'listenarr'
   }
 }
 
@@ -592,6 +632,8 @@ watch(
         seedRatioLimit: settings?.seedRatioLimit != null ? String(settings.seedRatioLimit) : '',
         seedTimeLimitMinutes:
           settings?.seedTimeLimitMinutes != null ? String(settings.seedTimeLimitMinutes) : '',
+        postImportCategory: settings?.postImportCategory || '',
+        addPaused: settings?.addPaused === true,
         tags: (settings?.tags as string) || '',
         recentPriority: normalizeRecentPriority(settings?.recentPriority),
         removeCompletedDownloads:
@@ -645,6 +687,12 @@ const testConnection = async () => {
           : {}),
         ...(showUrlBase.value && formData.value.urlBase ? { urlBase: formData.value.urlBase } : {}),
         ...(formData.value.category && { category: formData.value.category }),
+        ...(formData.value.type === 'deluge' && {
+          addPaused: formData.value.addPaused,
+          ...(formData.value.postImportCategory.trim() && {
+            postImportCategory: formData.value.postImportCategory.trim(),
+          }),
+        }),
         ...(formData.value.tags && { tags: formData.value.tags }),
         ...(formData.value.type === 'qbittorrent' &&
         formData.value.seedRatioLimit !== '' &&
@@ -710,6 +758,12 @@ const handleSubmit = async () => {
           : {}),
         ...(showUrlBase.value && formData.value.urlBase ? { urlBase: formData.value.urlBase } : {}),
         ...(formData.value.category && { category: formData.value.category }),
+        ...(formData.value.type === 'deluge' && {
+          addPaused: formData.value.addPaused,
+          ...(formData.value.postImportCategory.trim() && {
+            postImportCategory: formData.value.postImportCategory.trim(),
+          }),
+        }),
         ...(formData.value.tags && { tags: formData.value.tags }),
         ...(formData.value.type === 'qbittorrent' &&
         formData.value.seedRatioLimit !== '' &&

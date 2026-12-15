@@ -314,7 +314,7 @@ export interface ApiConfiguration {
 export interface DownloadClientConfiguration {
   id: string
   name: string
-  type: 'qbittorrent' | 'transmission' | 'sabnzbd' | 'nzbget'
+  type: 'qbittorrent' | 'transmission' | 'deluge' | 'sabnzbd' | 'nzbget'
   host: string
   port: number
   username: string
@@ -333,6 +333,8 @@ export interface DownloadClientSettings {
   apiKey?: string
   urlBase?: string
   category?: string
+  postImportCategory?: string
+  addPaused?: boolean
   tags?: string
   recentPriority?: string
   initialState?: string
@@ -1318,6 +1320,7 @@ export interface ManualImportRequestItem {
   relativePath?: string
   fullPath: string
   matchedAudiobookId?: number
+  expectedBasePath?: string
   releaseGroup?: string | null
   qualityProfileId?: number | null
   language?: string | null
@@ -1443,12 +1446,14 @@ export interface UnmatchedFileItem {
   bookFolder: string
   size: number
   fileCount: number
+  durationSeconds?: number | null
   title?: string
   author?: string
   series?: string
   seriesNumber?: string
   year?: string
   narrator?: string
+  narrators?: string[]
   description?: string
   coverPath?: string
   asin?: string

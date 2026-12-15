@@ -1,8 +1,8 @@
 // Runs the browser E2E suite (fe/playwright/e2e): Chromium drives the frontend, served by the Vite dev
 // server, which forwards every API and SignalR request to Listenarr running in Docker. No Listenarr API
 // is stubbed: only the app's own outbound requests are, by tests/Listenarr.FakeProviders,
-// which answers metadata from fixtures and permits only the download scenarios' loopback qBittorrent
-// sidecar. The container cannot resolve external DNS names.
+// which answers metadata from fixtures and permits only the download scenarios' loopback client
+// sidecars. The container cannot resolve external DNS names.
 //
 // The runner builds the images once, writes the audiobook folders once (import-folders.mjs, from
 // tests/Fixtures/Audiobooks/import-folders.json),
@@ -42,6 +42,7 @@ import { writeImportFolders } from './import-folders.mjs'
 import { stackCount, stackPlan } from '../lib/e2e-plan.mjs'
 import { summarizeBackendCoverage } from './backend-coverage.mjs'
 import { convertVideos } from './webm-to-gif.mjs'
+import { prepareClientImages } from '../lib/e2e-client-images.mjs'
 
 const argv = process.argv.slice(2)
 const separator = argv.indexOf('--')
@@ -100,6 +101,10 @@ let fixtureTemplate
 let stacks = []
 let exitCode = 1
 try {
+  // The full suite needs both download clients. Fetch them before the shards start, so registry
+  // throttling cannot consume individual browser test timeouts or cause repeated concurrent pulls.
+  // Filtered/interactive runs keep lazy retrieval in the individual sidecar fixtures.
+  if (!serve && playwrightArguments.length === 0) await prepareClientImages()
   fixtureTemplate = await mkdtemp(join(tmpdir(), 'listenarr-e2e-fixtures-'))
   await writeImportFolders(fixtureTemplate)
 
