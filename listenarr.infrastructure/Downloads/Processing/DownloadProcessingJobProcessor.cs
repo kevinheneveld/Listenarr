@@ -275,7 +275,6 @@ namespace Listenarr.Infrastructure.Downloads.Processing
                         correlationId, reason, cancellationToken);
                     if (files.Count == 0 && job.Status == ProcessingJobStatus.Failed)
                     {
-                        // Nothing to import on any attempt: a re-grab of the same release reproduces this.
                         await BlocklistImportFailedReleaseAsync(scope, download,
                             $"Import failed: {reason} after {job.RetryCount + 1} attempts", cancellationToken);
                     }
@@ -349,7 +348,6 @@ namespace Listenarr.Infrastructure.Downloads.Processing
                         const string reason = "No audio files were registered after file import";
                         await FailImportAsync(job, downloadProcessingJobService, historyRepository, download, audiobook,
                             correlationId, reason, cancellationToken);
-                        // No audio this book can own (music/comic/ebook payload, or files owned by another record).
                         await BlocklistImportFailedReleaseAsync(scope, download, $"Import failed: {reason}", cancellationToken);
                         return;
                     }
@@ -456,7 +454,6 @@ namespace Listenarr.Infrastructure.Downloads.Processing
             }
 
             await TryEnqueueVerifyOnImportAsync(scope, job, audiobook);
-
             var finalizationService = scope.ServiceProvider.GetRequiredService<IImportFinalizationService>();
             bool? sourceRetained = job.TryGetJobDataString(
                     Download.SourceRetainedMetadataKey,

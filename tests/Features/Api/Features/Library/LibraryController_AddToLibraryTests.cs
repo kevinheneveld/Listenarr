@@ -232,6 +232,54 @@ namespace Listenarr.Tests.Features.Api.Features.Library
         }
 
         [Fact]
+        public async Task AddToLibrary_DestinationAndDestinationRootAreTheSameRoot_PlansFolderUnderRoot()
+        {
+            var controller = _provider.GetRequiredService<LibraryController>();
+
+            var result = await controller.AddToLibrary(new LibraryController.AddToLibraryRequest
+            {
+                Metadata = new AudibleBookMetadata
+                {
+                    Title = "Root Selection Probe",
+                    Authors = ["Rooted Author"]
+                },
+                DestinationPath = tempRoot,
+                DestinationRoot = tempRoot,
+                Monitored = true
+            });
+
+            Assert.IsType<OkObjectResult>(result);
+            var audiobook = Assert.Single(await _audiobookRepository.GetAllAsync());
+            Assert.Equal(
+                Path.GetFullPath(Path.Join(tempRoot, "Rooted Author")),
+                Path.GetFullPath(audiobook.BasePath!));
+        }
+
+        [Fact]
+        public async Task AddToLibrary_DestinationIsARootOutsideDestinationRoot_IsRefused()
+        {
+            // A root named as the destination never overrides a different DestinationRoot.
+            var otherRoot = FileService.GetTempDirectory("listenarr-test-other");
+            await _rootFolderRepository.AddAsync(new RootFolderBuilder().WithPath(otherRoot).Build());
+            var controller = _provider.GetRequiredService<LibraryController>();
+
+            var result = await controller.AddToLibrary(new LibraryController.AddToLibraryRequest
+            {
+                Metadata = new AudibleBookMetadata
+                {
+                    Title = "Root Selection Probe",
+                    Authors = ["Rooted Author"]
+                },
+                DestinationPath = otherRoot,
+                DestinationRoot = tempRoot,
+                Monitored = true
+            });
+
+            Assert.IsNotType<OkObjectResult>(result);
+            Assert.Empty(await _audiobookRepository.GetAllAsync());
+        }
+
+        [Fact]
         public void AddToLibrary_UsesOneControllerAndWorkflowPerRequestScope()
         {
             using var firstScope = _provider.CreateScope();
